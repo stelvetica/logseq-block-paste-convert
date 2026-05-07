@@ -6,6 +6,9 @@ on:
     tags:
       - "*" # Push events to matching any tag format, i.e. 1.0, 20.15.10
 
+permissions:
+  contents: write
+
 env:
   PLUGIN_NAME: logseq-block-paste-convert
 
@@ -28,7 +31,7 @@ jobs:
             mv dist ${{ env.PLUGIN_NAME }}
             zip -r ${{ env.PLUGIN_NAME }}.zip ${{ env.PLUGIN_NAME }}
             ls
-            echo "::set-output name=tag_name::$(git tag --sort version:refname | tail -n 1)"
+            echo "tag_name=$(git tag --sort version:refname | tail -n 1)" >> $GITHUB_OUTPUT
 
       - name: Create Release
         uses: ncipollo/release-action@v1
