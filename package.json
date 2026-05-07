@@ -1,7 +1,7 @@
 {
-  "name": "logseq-brc",
+  "name": "logseq-block-paste-convert",
   "version": "0.1",
-  "description": "Make block references perdurable adding context",
+  "description": "Automatically convert pasted Logseq block references into readable links",
   "scripts": {
     "dev": "vite build --watch",
     "build": "vite build"
@@ -18,8 +18,8 @@
     "vite": "^5.2.11"
   },
   "logseq": {
-    "title": "Logseq Block Reference Context",
-    "id": "logseq-brc",
+    "title": "Logseq Block Paste Convert",
+    "id": "logseq-block-paste-convert",
     "main": "dist/index.html",
     "icon": "assets/icon.png"
   },
