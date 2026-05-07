@@ -1,6 +1,6 @@
-﻿{
+{
   "name": "logseq-block-paste-convert",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Automatically convert pasted Logseq block references into readable links",
   "scripts": {
     "dev": "vite build --watch",
@@ -32,4 +32,3 @@
     ]
   }
 }
-
