@@ -37,36 +37,39 @@
 
 ## 安装
 
-1. 在项目目录执行：
+### 从 Logseq Marketplace 安装（推荐）
+
+1. 打开 Logseq。
+2. 左下角齿轮 ⚙️ → `Plugins` → `Marketplace`。
+3. 搜索 `Block Paste Convert`，点击安装。
+
+### 本地开发安装
+
+1. 克隆仓库并构建：
 
 ```bash
+git clone https://github.com/stelvetica/logseq-block-paste-convert.git
+cd logseq-block-paste-convert
 npm install
 npm run build
 ```
 
-2. 打开 Logseq。
-3. 进入 `Plugins`。
-4. 选择 `Load unpacked plugin`。
-5. 选择这个目录：
-
-```text
-C:\001_TEMP\Playground\logseq-block-paste-convert
-```
-
-6. Logseq 会读取目录中的 `package.json`。
-7. 实际加载入口是 `package.json` 里声明的：
-
-```text
-dist/index.html
-```
-
-不要手动选择 `dist/index.html` 文件本身。  
-Logseq 需要的是插件目录，不是单个文件。
+2. 打开 Logseq → 齿轮 ⚙️ → `Plugins` → `Load unpacked plugin`。
+3. 选择项目根目录（包含 `package.json` 的目录），不要选 `dist/index.html`。
+4. Logseq 会读取 `package.json` 中声明的 `"main": "dist/index.html"` 作为入口。
 
 ## 开发
 
+一次性构建：
+
 ```bash
 npm run build
+```
+
+监听模式（改代码自动重建，配合 Logseq 重载插件调试）：
+
+```bash
+npm run dev
 ```
 
 ## 已知限制
