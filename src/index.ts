@@ -3,10 +3,6 @@ import { BlockEntity, BlockUUID } from '@logseq/libs/dist/LSPlugin.user'
 
 const REF_REGEXP = /\(\(((?:[\w\d]+-)+[\w\d]+)\)\)/g
 const processingBlocks = new Set<BlockUUID>()
-const PASTE_WINDOW_MS = 1500
-
-let lastPasteAt = 0
-let lastPastedText = ''
 
 function normalizeRefContent (content: string): string {
   return content
@@ -23,33 +19,6 @@ function hasRawReference (content: string): boolean {
 function extractRawReferences (content: string): string[] {
   REF_REGEXP.lastIndex = 0
   return [...content.matchAll(REF_REGEXP)].map(match => match[1])
-}
-
-function markPaste (text = ''): void {
-  lastPasteAt = Date.now()
-  lastPastedText = text
-}
-
-function shouldProcessAfterPaste (content: string): boolean {
-  if (!hasRawReference(content)) {
-    return false
-  }
-
-  if (Date.now() - lastPasteAt > PASTE_WINDOW_MS) {
-    return false
-  }
-
-  if (lastPastedText.length === 0) {
-    return true
-  }
-
-  const pastedRefs = new Set(extractRawReferences(lastPastedText))
-
-  if (pastedRefs.size === 0) {
-    return false
-  }
-
-  return extractRawReferences(content).some(refUUID => pastedRefs.has(refUUID))
 }
 
 async function contextReference (content: string): Promise<string> {
@@ -94,12 +63,8 @@ async function contextReference (content: string): Promise<string> {
   return nextContent
 }
 
-async function applyContextReference (block: BlockEntity, options?: { force?: boolean }): Promise<void> {
-  const shouldProcess = options?.force === true
-    ? hasRawReference(block.content)
-    : shouldProcessAfterPaste(block.content)
-
-  if (processingBlocks.has(block.uuid) || !shouldProcess) {
+async function applyContextReference (block: BlockEntity): Promise<void> {
+  if (processingBlocks.has(block.uuid) || !hasRawReference(block.content)) {
     return
   }
   processingBlocks.add(block.uuid)
@@ -125,31 +90,13 @@ async function main (): Promise<void> {
         return
       }
 
-      await applyContextReference(block, { force: true })
+      await applyContextReference(block as BlockEntity)
     }
   )
 
-  try {
-    const hostScope = logseq.Experiments.ensureHostScope()
-    const hostWindow = hostScope?.window ?? hostScope
-    const hostDocument = hostWindow?.document
-
-    const handlePaste = (event: ClipboardEvent): void => {
-      markPaste(event.clipboardData?.getData('text/plain') ?? '')
-    }
-
-    const handleBeforeInput = (event: InputEvent): void => {
-      if (event.inputType === 'insertFromPaste') {
-        markPaste()
-      }
-    }
-
-    hostWindow?.addEventListener?.('paste', handlePaste, true)
-    hostDocument?.addEventListener?.('beforeinput', handleBeforeInput, true)
-  } catch (error) {
-    console.warn('Failed to install paste-only listeners, automatic conversion will stay disabled.', error)
-  }
-
+  // 商店版禁用 Experiments API，无法监听宿主粘贴事件。
+  // 改为在 DB 变更时对任何含 ((uuid)) 的 block 做转换：手动输入或粘贴的
+  // 原始引用都会被改写为可读链接，行为可预测且无歧义。
   logseq.DB.onChanged(async ({ blocks }) => {
     for (const block of blocks) {
       await applyContextReference(block)

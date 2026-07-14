@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- 修复商店版无法自动转换：移除对 Experiments API（`ensureHostScope`）的依赖，该 API 在 Marketplace 被禁用
+- 改为在 DB 变更时对任何含 `((uuid))` 的 block 自动转换，不再依赖粘贴事件
+- 保留 `/Block Paste Convert` 斜杠命令手动转换当前 block
+
 ## 0.1
 
 - 改为仅在 Logseq 内粘贴时自动转换原始 block 引用
