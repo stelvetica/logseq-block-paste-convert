@@ -4,6 +4,10 @@ import { BlockEntity, BlockUUID } from '@logseq/libs/dist/LSPlugin.user'
 const REF_REGEXP = /\(\(((?:[\w\d]+-)+[\w\d]+)\)\)/g
 const processingBlocks = new Set<BlockUUID>()
 
+// 仅在粘贴类 outlinerOp 时自动转换，避免剪切/移动/编辑等场景误触。
+// 取值来自 Logseq cljs 侧 :outliner-op（kebab-case 串）。
+const PASTE_OPS = new Set(['paste', 'paste-blocks'])
+
 function normalizeRefContent (content: string): string {
   return content
     .split('\nid::')[0]
@@ -63,8 +67,12 @@ async function contextReference (content: string): Promise<string> {
   return nextContent
 }
 
-async function applyContextReference (block: BlockEntity): Promise<void> {
-  if (processingBlocks.has(block.uuid) || !hasRawReference(block.content)) {
+async function applyContextReference (block: BlockEntity, options?: { force?: boolean, outlinerOp?: string }): Promise<void> {
+  const shouldProcess = options?.force === true
+    ? hasRawReference(block.content)
+    : PASTE_OPS.has(options?.outlinerOp ?? '') && hasRawReference(block.content)
+
+  if (processingBlocks.has(block.uuid) || !shouldProcess) {
     return
   }
   processingBlocks.add(block.uuid)
@@ -90,16 +98,21 @@ async function main (): Promise<void> {
         return
       }
 
-      await applyContextReference(block as BlockEntity)
+      await applyContextReference(block as BlockEntity, { force: true })
     }
   )
 
-  // 商店版禁用 Experiments API，无法监听宿主粘贴事件。
-  // 改为在 DB 变更时对任何含 ((uuid)) 的 block 做转换：手动输入或粘贴的
-  // 原始引用都会被改写为可读链接，行为可预测且无歧义。
-  logseq.DB.onChanged(async ({ blocks }) => {
+  // 商店版禁用 Experiments API，拿不到宿主粘贴事件。
+  // 改为按事务的 outlinerOp 判定：仅在 paste / paste-blocks 时对含
+  // ((uuid)) 的 block 转换，剪切/移动/编辑等场景不触发。
+  logseq.DB.onChanged(async ({ blocks, txMeta }) => {
+    const op = txMeta?.outlinerOp
+    if (op == null || !PASTE_OPS.has(op)) {
+      return
+    }
+
     for (const block of blocks) {
-      await applyContextReference(block)
+      await applyContextReference(block, { outlinerOp: op })
     }
   })
 }

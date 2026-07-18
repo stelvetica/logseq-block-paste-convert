@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+- 收紧自动转换触发条件：仅在粘贴（`outlinerOp` 为 `paste` / `paste-blocks`）时转换
+- 修复 0.1.3 引入的副作用：剪切/移动/编辑含 `((uuid))` 的 block 时不再被误转换
+- 保留 `/Block Paste Convert` 斜杠命令手动转换当前 block
+
 ## 0.1.3
 
 - 修复商店版无法自动转换：移除对 Experiments API（`ensureHostScope`）的依赖，该 API 在 Marketplace 被禁用
