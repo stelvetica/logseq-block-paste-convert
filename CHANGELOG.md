@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+- 修复 0.1.4 在部分 Logseq 版本上粘贴不转换：粘贴在该版本走 `insert-blocks` 而非 `paste`
+- 白名单扩大为 `paste` / `paste-blocks` / `insert-blocks`，覆盖粘贴与手动输入
+- 剪切/移动/缩进（`move-blocks`）仍不触发，避免误转已有引用
+
 ## 0.1.4
 
 - 收紧自动转换触发条件：仅在粘贴（`outlinerOp` 为 `paste` / `paste-blocks`）时转换

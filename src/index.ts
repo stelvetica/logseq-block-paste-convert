@@ -4,9 +4,11 @@ import { BlockEntity, BlockUUID } from '@logseq/libs/dist/LSPlugin.user'
 const REF_REGEXP = /\(\(((?:[\w\d]+-)+[\w\d]+)\)\)/g
 const processingBlocks = new Set<BlockUUID>()
 
-// 仅在粘贴类 outlinerOp 时自动转换，避免剪切/移动/编辑等场景误触。
+// 仅在"新写入"类 outlinerOp 时自动转换，避免剪切/移动/编辑等场景误触。
 // 取值来自 Logseq cljs 侧 :outliner-op（kebab-case 串）。
-const PASTE_OPS = new Set(['paste', 'paste-blocks'])
+// paste/paste-blocks = 粘贴；insert-blocks = 新建/插入（部分版本粘贴走此 op）。
+// move-blocks（剪切/拖拽/缩进）不在列，故剪切移动不触发。
+const PASTE_OPS = new Set(['paste', 'paste-blocks', 'insert-blocks'])
 
 function normalizeRefContent (content: string): string {
   return content
@@ -103,8 +105,8 @@ async function main (): Promise<void> {
   )
 
   // 商店版禁用 Experiments API，拿不到宿主粘贴事件。
-  // 改为按事务的 outlinerOp 判定：仅在 paste / paste-blocks 时对含
-  // ((uuid)) 的 block 转换，剪切/移动/编辑等场景不触发。
+  // 改为按事务的 outlinerOp 判定：仅在 paste / paste-blocks / insert-blocks
+  // 时对含 ((uuid)) 的 block 转换；move-blocks 等剪切/移动不触发。
   logseq.DB.onChanged(async ({ blocks, txMeta }) => {
     const op = txMeta?.outlinerOp
     if (op == null || !PASTE_OPS.has(op)) {
