@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- 转换目标从裸链接 `[text](uuid)` 改为 Logseq 原生带标签引用 `[text](((uuid)))`：进入 `:block/refs` 索引，反向链接面板可见，且为源变同步提供索引反查
+- 新增源变同步：源块内容修改后，全图指向它的链接文本自动更新（datascript `:block/refs` 索引查询，O(引用数)，无全图扫描、无防抖）
+- 同步兼容历史格式：旧裸链接 `[text](uuid)` 与 labeled 形式在同步时统一升级为 labeled
+- 正则加负向断言排除 labeled ref 内的 `((uuid))` 子串，保证转换幂等不破坏格式
+- 自检扩到 11 项（新增同步幂等、旧格式升级、uuid 不误伤等）
+
 ## 0.2.0
 
 - 修复 0.1.x 在 Logseq 1.0（DB 版，含 Logseq-OG）上完全不生效的根因：单行文本粘贴（复制 block ref 后粘贴的主场景）落库 op 是 `save-block`，不在旧白名单内；而白名单里的 `paste` / `paste-blocks` 在该版本从未作为最终 `outlinerOp` 出现

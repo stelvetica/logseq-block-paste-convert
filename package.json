@@ -1,7 +1,7 @@
 {
   "name": "logseq-block-paste-convert",
-  "version": "0.2.0",
-  "description": "Automatically convert pasted Logseq block references into readable links",
+  "version": "0.3.0",
+  "description": "Convert pasted block references into native labeled refs that stay in sync with their source",
   "scripts": {
     "dev": "vite build --watch",
     "build": "vite build",

@@ -1,5 +1,7 @@
 /**
- * 纯转换逻辑：把 content 中的原始 block 引用 ((uuid)) 改写为 [引用文本](uuid)。
+ * 纯转换逻辑：把 content 中的原始 block 引用 ((uuid)) 改写为 Logseq 原生
+ * 带标签引用 [引用文本](((uuid)))。原生形态会进入 :block/refs 索引，
+ * 支持"源块变动 -> 链接文本同步"的索引反查。
  * 不依赖 logseq API——宿主通过 BlockLookup 注入取块能力，便于自检与复用。
  */
 
@@ -9,10 +11,11 @@ export interface BlockLike {
 
 export type BlockLookup = (uuid: string) => Promise<BlockLike | null>
 
-// 仅匹配 uuid 形态的原始引用；已转换的 [text](uuid) 链接不会被再次命中。
-const REF_REGEXP = /\(\(((?:[\w\d]+-)+[\w\d]+)\)\)/g
+// 仅匹配裸引用 ((uuid))。负向断言排除 labeled ref [text](((uuid))) 中
+// 的 ((uuid)) 子串，保证转换幂等（否则会被二次转换破坏格式）。
+const REF_REGEXP = /(?<!\()\(\(((?:[\w\d]+-)+[\w\d]+)\)\)(?!\))/g
 
-function normalizeRefContent (content: string): string {
+export function normalizeRefContent (content: string): string {
   return content
     .split('\nid::')[0]
     .replace(/\s+/g, ' ')
@@ -60,7 +63,7 @@ export async function convertRawReferences (
     // 用函数替换，避免引用文本中的 $ 序列被 String.replace 误解释
     const updated = current.replace(REF_REGEXP, (match, refUUID: string) => {
       const text = cache.get(refUUID)
-      return text == null ? match : `[${text}](${refUUID})`
+      return text == null ? match : `[${text}](((${refUUID})))`
     })
 
     if (updated === current) {
@@ -71,4 +74,16 @@ export async function convertRawReferences (
   }
 
   return current
+}
+
+/**
+ * 源块同步：源块 uuid 的当前文本为 newText 时，把 content 中所有指向它的
+ * 链接（旧裸链接 [t](uuid)、旧 labeled [t](((uuid)))）统一改写为新文本的
+ * labeled 形式。不含该链接时原样返回。
+ */
+export function updateLinkTexts (content: string, uuid: string, newText: string): string {
+  // uuid 字符集为 [\w\d-]，无正则元字符；\(+\)+ 匹配 1~3 层括号，
+  // 兼容旧裸链接 [t](uuid) 与旧/新 labeled [t](((uuid)))
+  const re = new RegExp(`\\[([^\\]]*)\\]\\(+${uuid}\\)+`, 'g')
+  return content.replace(re, () => `[${newText}](((${uuid})))`)
 }
