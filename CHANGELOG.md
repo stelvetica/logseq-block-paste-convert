@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0
+
+- 修复 0.1.x 在 Logseq 1.0（DB 版，含 Logseq-OG）上完全不生效的根因：单行文本粘贴（复制 block ref 后粘贴的主场景）落库 op 是 `save-block`，不在旧白名单内；而白名单里的 `paste` / `paste-blocks` 在该版本从未作为最终 `outlinerOp` 出现
+- 触发白名单改为新写入类 op 并集：`save-block` / `insert-blocks` / `insert-template-blocks` / `apply-template`，并保留旧版 `paste` / `paste-blocks` 兼容
+- 转换写回前校验 DB 最新内容，避免转换期间用户继续输入时新内容被旧快照覆盖
+- 粘贴后目标块处于编辑态时转换暂不可见，属预期：退出编辑的回写会再次触发转换，自动收敛
+- 纯转换逻辑抽到 `src/convert.ts`，新增 `npm run check` 自检（正则幂等、`$` 序列安全、嵌套引用、`id::` 剔除、失败保留原文）
+
 ## 0.1.5
 
 - 修复 0.1.4 在部分 Logseq 版本上粘贴不转换：粘贴在该版本走 `insert-blocks` 而非 `paste`

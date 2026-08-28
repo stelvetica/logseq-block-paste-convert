@@ -21,6 +21,7 @@
 ## 当前行为
 
 - 粘贴或手动输入 `((uuid))` 形式的原始引用时，自动转换成可读链接
+- 插入含 `((uuid))` 的模板时同样自动转换
 - 剪切、移动、缩进 block 不会触发转换
 - 保留 `/Block Paste Convert` 斜杠命令，可手动转换当前 block
 - 不会修改系统级剪贴板内容
@@ -32,11 +33,15 @@
 它会：
 
 - 监听 Logseq 的 block 变更事务
-- 仅在"新写入"类操作（`outlinerOp` 为 `paste` / `paste-blocks` / `insert-blocks`）时识别 `((uuid))`
+- 仅在"新写入"类操作（`outlinerOp` 为 `save-block` / `insert-blocks` / 模板插入，兼容旧版 `paste` / `paste-blocks`）时识别 `((uuid))`
 - 自动替换成 `[引用文本](uuid)`
 - 剪切/移动/缩进等操作不触发，避免误转已有引用
 
 这种方式更稳，也不会污染你复制到其他应用的内容。
+
+### 编辑中的 block
+
+粘贴后 Logseq 通常会让目标 block 处于编辑态，此时插件暂不改动它（避免和编辑器缓冲区互相覆盖）。退出编辑时 Logseq 会回写内容并再次触发转换，最终自动完成；也可用斜杠命令手动补一次。
 
 ## 安装
 
@@ -73,6 +78,12 @@ npm run build
 
 ```bash
 npm run dev
+```
+
+转换逻辑自检（正则幂等、`$` 序列安全、嵌套引用等边界）：
+
+```bash
+npm run check
 ```
 
 ## 已知限制
